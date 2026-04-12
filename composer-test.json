@@ -1,0 +1,6 @@
+{
+    "name": "reporangler/cli-test",
+    "require-dev": {
+        "phpunit/phpunit": "^7.0"
+    }
+}
