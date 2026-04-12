@@ -1,0 +1,93 @@
+#!/usr/bin/env php
+<?php
+
+use RepoRangler\Cli\CommandParser;
+use RepoRangler\Cli\Config;
+use RepoRangler\Cli\Commands\HealthCheckCommand;
+use RepoRangler\Cli\Commands\LoginCommand;
+use RepoRangler\Cli\Commands\UserCommands;
+use RepoRangler\Cli\Commands\PackageGroupCommands;
+use RepoRangler\Cli\Commands\RepositoryCommands;
+use RepoRangler\Cli\Commands\AccessTokenCommands;
+use RepoRangler\Cli\Commands\PublishCommand;
+use RepoRangler\Cli\Commands\PermissionCommands;
+use RepoRangler\Cli\Exceptions\RepoRanglerException;
+use RepoRangler\Cli\Exceptions\CurlException;
+use RepoRangler\Cli\Exceptions\ValidationException;
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+function bootstrapCommands()
+{
+    CommandParser::registerCommands([
+        'healthCheck'              => [HealthCheckCommand::class, 'healthCheck'],
+        'login'                    => [LoginCommand::class, 'login'],
+        'listUser'                 => [UserCommands::class, 'listUser'],
+        'createUser'               => [UserCommands::class, 'createUser'],
+        'deleteUser'               => [UserCommands::class, 'deleteUser'],
+        'userInfo'                 => [UserCommands::class, 'userInfo'],
+        'listPackageGroup'         => [PackageGroupCommands::class, 'listPackageGroup'],
+        'createPackageGroup'       => [PackageGroupCommands::class, 'createPackageGroup'],
+        'deletePackageGroup'       => [PackageGroupCommands::class, 'deletePackageGroup'],
+        'listRepository'           => [RepositoryCommands::class, 'listRepository'],
+        'createRepository'         => [RepositoryCommands::class, 'createRepository'],
+        'updateRepository'         => [RepositoryCommands::class, 'updateRepository'],
+        'deleteRepository'         => [RepositoryCommands::class, 'deleteRepository'],
+        'addAccessToken'           => [AccessTokenCommands::class, 'addAccessToken'],
+        'listAccessToken'          => [AccessTokenCommands::class, 'listAccessToken'],
+        'removeAccessToken'        => [AccessTokenCommands::class, 'removeAccessToken'],
+        'publish'                  => [PublishCommand::class, 'publish'],
+        'joinPackageGroup'         => [PermissionCommands::class, 'joinPackageGroup'],
+        'leavePackageGroup'        => [PermissionCommands::class, 'leavePackageGroup'],
+        'requestJoinPackageGroup'  => [PermissionCommands::class, 'requestJoinPackageGroup'],
+        'joinRepository'           => [PermissionCommands::class, 'joinRepository'],
+        'leaveRepository'          => [PermissionCommands::class, 'leaveRepository'],
+        'requestRepository'        => [PermissionCommands::class, 'requestRepository'],
+        'protectPackageGroup'      => [PermissionCommands::class, 'protectPackageGroup'],
+        'unprotectPackageGroup'    => [PermissionCommands::class, 'unprotectPackageGroup'],
+        'protectRepository'        => [PermissionCommands::class, 'protectRepository'],
+        'unprotectRepository'      => [PermissionCommands::class, 'unprotectRepository'],
+    ]);
+}
+
+function main($command)
+{
+    print("RepoRangler: CLI\n");
+
+    $callable = CommandParser::resolveCommand($command);
+
+    if ($callable) {
+        call_user_func($callable);
+    } else {
+        print("All Supported Commands, use 'reporangler {command} --help' to obtain details about how to use each command:\n");
+        foreach (CommandParser::getRegisteredMethodNames() as $method) {
+            print("  - " . CommandParser::methodToCommand($method) . "\n");
+        }
+    }
+}
+
+if (!defined('REPORANGLER_TESTING')) {
+    bootstrapCommands();
+
+    try {
+        Config::read();
+        CommandParser::setArgList(array_slice($argv, 2));
+
+        main($argv[1] ?? '');
+    } catch (CurlException $e) {
+        print("Curl has failed: " . $e->getMessage() . "\n");
+    } catch (ValidationException $e) {
+        print($e->getMessage() . "\n");
+    } catch (RepoRanglerException $e) {
+        if (strpos($e->data['message'] ?? '', 'duplicate key') !== false) {
+            print("The information you provided already exists or was not unique enough\n");
+        } else {
+            print($e->getMessage() . "\n");
+            print(json_encode($e->data, JSON_PRETTY_PRINT) . "\n");
+        }
+    } catch (\Exception $e) {
+        print($e->getMessage() . "\n");
+    } finally {
+        Config::write();
+    }
+}

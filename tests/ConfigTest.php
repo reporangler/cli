@@ -1,18 +1,21 @@
 <?php
 
+namespace RepoRangler\Cli\Tests;
+
 use PHPUnit\Framework\TestCase;
+use RepoRangler\Cli\Config;
 
 class ConfigTest extends TestCase
 {
     protected function setUp()
     {
         parent::setUp();
-        Config::$state = Config::defaults;
+        Config::$state = Config::DEFAULTS;
     }
 
     public function testDefaultEndpointsExist()
     {
-        $endpoints = Config::defaults['endpoints'];
+        $endpoints = Config::DEFAULTS['endpoints'];
         $this->assertArrayHasKey('auth', $endpoints);
         $this->assertArrayHasKey('metadata', $endpoints);
         $this->assertArrayHasKey('php', $endpoints);
@@ -22,7 +25,7 @@ class ConfigTest extends TestCase
 
     public function testDefaultEndpointsUseLocalhost()
     {
-        foreach (Config::defaults['endpoints'] as $name => $url) {
+        foreach (Config::DEFAULTS['endpoints'] as $name => $url) {
             $this->assertContains('reporangler.localhost', $url, "Endpoint '$name' should use reporangler.localhost");
         }
     }
