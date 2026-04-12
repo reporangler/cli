@@ -19,26 +19,28 @@ function array_pluck($array, $keys)
 	return array_intersect_key($array, array_flip($keys));
 }
 
-try{
-    Config::read();
-	Command::setArgList(array_slice($argv,2));
+if(!defined('REPORANGLER_TESTING')) {
+    try{
+        Config::read();
+        Command::setArgList(array_slice($argv,2));
 
-    main($argv[1]);
-}catch(RepoRanglerCurlException $e){
-    print("Curl has failed: ".$e->getMessage()."\n");
-}catch(RepoRanglerValidationException $e){
-    print($e->getMessage()."\n");
-}catch(RepoRanglerException $e){
-    if(strpos($e->data['message'], 'duplicate key') !== false){
-        print("The information you provided already exists or was not unique enough\n");
-    }else{
+        main($argv[1]);
+    }catch(RepoRanglerCurlException $e){
+        print("Curl has failed: ".$e->getMessage()."\n");
+    }catch(RepoRanglerValidationException $e){
         print($e->getMessage()."\n");
-        var_dump($e->data);
+    }catch(RepoRanglerException $e){
+        if(strpos($e->data['message'], 'duplicate key') !== false){
+            print("The information you provided already exists or was not unique enough\n");
+        }else{
+            print($e->getMessage()."\n");
+            print(json_encode($e->data, JSON_PRETTY_PRINT) . "\n");
+        }
+    }catch(Exception $e){
+        print($e->getMessage()."\n");
+    }finally{
+        Config::write();
     }
-}catch(Exception $e){
-    print($e->getMessage()."\n");
-}finally{
-    Config::write();
 }
 
 class RepoRangler{
@@ -149,7 +151,6 @@ class RepoRangler{
             }
         }else{
 		    $user_id = Config::getUserId();
-		    var_dump($user_id);
 			$endpoint = Config::getEndpoint('auth');
 		    $response = Request::get("$endpoint/user/$user_id");
         }
@@ -387,7 +388,7 @@ class RepoRangler{
         }
 	}
 
-	public function listRepository()
+	static public function listRepository()
     {
         $endpoint = Config::getEndpoint('metadata');
         $response = Request::get("$endpoint/repository");
@@ -398,7 +399,7 @@ class RepoRangler{
         }
     }
 
-    public function createRepository()
+    static public function createRepository()
     {
         $repo = Command::askArg('name', 'What is the name of the repository?');
 
@@ -409,7 +410,7 @@ class RepoRangler{
         print("Repository '{$response['name']}' was successfully created\n");
     }
 
-    public function updateRepository()
+    static public function updateRepository()
     {
         $from = Command::askArg('from', 'What repository would you like to rename?');
         $to = Command::askArg('to', 'What is the new name you\'d like to give to this repository?');
@@ -432,7 +433,7 @@ class RepoRangler{
         }
     }
 
-    public function deleteRepository()
+    static public function deleteRepository()
     {
 		$repo = Command::askArg('name', 'What is the name of the repository to delete?');
 
@@ -454,7 +455,7 @@ class RepoRangler{
         }
     }
 
-    public function joinPackageGroup()
+    static public function joinPackageGroup()
     {
         $user = Command::askArg('user', 'Enter a username to join the group');
         $group = Command::askArg(['group', 'package-group'], 'Enter the package group to join');
@@ -498,7 +499,7 @@ class RepoRangler{
 		print("Access to package group '$group' in repository '$repo' with $access level for user '$user' was granted\n");
     }
 
-	public function leavePackageGroup()
+	static public function leavePackageGroup()
 	{
         $user = Command::askArg('user', 'Enter a username to join the group');
         $group = Command::askArg(['group', 'package-group'], 'Enter the package group to join');
@@ -537,12 +538,12 @@ class RepoRangler{
         print("Access to package group '$group' in repository '$repo' for user '$user' was removed\n");
 	}
 
-	public function requestJoinPackageGroup()
+	static public function requestJoinPackageGroup()
 	{
 		die(__METHOD__ . " NOT IMPLEMENTED YET\n");
 	}
 
-	public function joinRepository()
+	static public function joinRepository()
 	{
         $user = Command::askArg('user', 'Enter a username to join the repository');
         $repo = Command::askArg(['repo', 'repository'], 'Enter the name of the repository to join');
@@ -576,7 +577,7 @@ class RepoRangler{
         print("Access to repository '$repo' with $access level for user '$user' was granted\n");
 	}
 
-	public function leaveRepository()
+	static public function leaveRepository()
 	{
         $user = Command::askArg('user', 'Enter a username to join the repository');
         $repo = Command::askArg(['repo', 'repository'], 'Enter the name of the repository to join');
@@ -605,27 +606,27 @@ class RepoRangler{
         print("Access to repository '$repo' for user '$user' was removed\n");
 	}
 
-	public function requestRepository()
+	static public function requestRepository()
 	{
 		die(__METHOD__ . " NOT IMPLEMENTED YET\n");
 	}
 
-	public function protectPackageGroup()
+	static public function protectPackageGroup()
 	{
 		die(__METHOD__ . " NOT IMPLEMENTED YET\n");
 	}
 
-	public function unprotectPackageGroup()
+	static public function unprotectPackageGroup()
 	{
 		die(__METHOD__ . " NOT IMPLEMENTED YET\n");
 	}
 
-	public function protectRepository()
+	static public function protectRepository()
 	{
 		die(__METHOD__ . " NOT IMPLEMENTED YET\n");
 	}
 
-	public function unprotectRepository()
+	static public function unprotectRepository()
 	{
 		die(__METHOD__ . " NOT IMPLEMENTED YET\n");
 	}
@@ -637,11 +638,11 @@ class Config{
 
     const defaults = [
         'endpoints' => [
-            'auth' => 'http://auth.reporangler.develop',
-            'metadata' => 'http://metadata.reporangler.develop',
-            'php' => 'http://php.reporangler.develop',
-            'npm' => 'http://npm.reporangler.develop',
-            'storage' => 'http://storage.reporangler.develop',
+            'auth' => 'http://auth.reporangler.localhost',
+            'metadata' => 'http://metadata.reporangler.localhost',
+            'php' => 'http://php.reporangler.localhost',
+            'npm' => 'http://npm.reporangler.localhost',
+            'storage' => 'http://storage.reporangler.localhost',
         ]
     ];
 
@@ -700,7 +701,7 @@ class Config{
 class Request{
     static public $statusCode = 500;
 
-    private function exec($method, $url, $data, $headers)
+    static private function exec($method, $url, $data, $headers)
     {
         $curl = curl_init();
 
@@ -729,6 +730,8 @@ class Request{
         $result = curl_exec($curl);
 
         $statusCode = Request::$statusCode = curl_getinfo($curl, CURLINFO_HTTP_CODE);
+
+        curl_close($curl);
 
         if(!strlen($result)) throw new Exception('The api request returned an empty response');
 
@@ -762,32 +765,32 @@ class Request{
         throw new RepoRanglerException("There was a generic unknown error ($statusCode)", $json);
     }
 
-    public function get($url, $headers=[])
+    static public function get($url, $headers=[])
     {
         return self::exec('GET', $url, null, $headers);
     }
 
-    public function post($url, $data, $headers=[])
+    static public function post($url, $data, $headers=[])
     {
         return self::exec('POST', $url, $data, $headers);
     }
 
-    public function put($url, $data, $headers=[])
+    static public function put($url, $data, $headers=[])
     {
         return self::exec('PUT', $url, $data, $headers);
     }
 
-    public function delete($url, $headers=[])
+    static public function delete($url, $headers=[])
     {
         return self::exec('DELETE', $url, null, $headers);
     }
 
-	public function options($url, $headers=[])
+	static public function options($url, $headers=[])
     {
         return self::exec('OPTIONS', $url, null, $headers);
     }
 
-    public function getLoginHeaders($username, $password)
+    static public function getLoginHeaders($username, $password)
     {
         return [
             "reporangler-login-type: database",
@@ -796,7 +799,7 @@ class Request{
         ];
     }
 
-    public function getTokenHeaders()
+    static public function getTokenHeaders()
     {
         $token = Config::getToken();
 
